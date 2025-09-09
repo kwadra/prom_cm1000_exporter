@@ -1,0 +1,21 @@
+[project]
+name = "prom_cm1000_exporter"
+version = "0.1.0"
+description = "Prometheus exporter for CM1000"
+requires-python = ">=3.12"
+dependencies = [
+    "requests",
+    "beautifulsoup4",
+    "prometheus_client",
+    "pyyaml"
+]
+
+[tool.uv]
+# uv-specific configuration can be added here
+
+[tool.ruff]
+line-length = 120
+select = ["E", "F", "I"]
+
+[tool.ruff.format]
+# Enable ruff formatter

@@ -1,4 +1,0 @@
-requests
-beautifulsoup4
-prometheus_client
-pyyaml
