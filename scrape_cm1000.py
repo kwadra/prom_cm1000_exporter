@@ -79,7 +79,7 @@ def get_status_page(modem_ip: str, username: str, password: str):
                    headers=headers,
                    data=payload,
                    timeout=15)
-            status_page = s.get(f'http://{modem_ip}/DocsisStatus.asp')
+            status_page = s.get(f'http://{modem_ip}/DocsisStatus.asp', timeout=15)
         except requests.exceptions.ConnectTimeout:
             logging.error('Connection Timeout Error: Failed to connect to the modem, '
                           'check total_failed_scrapes metric...')
