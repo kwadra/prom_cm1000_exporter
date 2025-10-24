@@ -6,7 +6,7 @@ import requests
 from bs4 import BeautifulSoup
 from prometheus_client import start_http_server, Gauge, Counter
 
-logging.basicConfig(level=logging.INFO)
+logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s %(message)s', datefmt='%Y-%m-%d %H:%M:%S')
 
 total_scrapes = Counter(
     'netgear_total_scrapes',
@@ -64,19 +64,29 @@ def get_status_page(modem_ip: str, username: str, password: str):
         headers = {
             'Content-Type': 'application/x-www-form-urlencoded'
         }
-        r = requests.get(f'http://{modem_ip}/GenieLogin.asp')
-        soup = BeautifulSoup(r.content, features='html.parser')
-        data['loginUsername'] = username
-        data['loginPassword'] = password
-        data['login'] = '1'
-        token = soup.select_one('input[name="webToken"]')['value']
-        data['webToken'] = token
-        payload = urllib.parse.urlencode(data,
-                                         quote_via=urllib.parse.quote_plus)
-        s.post(f'http://{modem_ip}/goform/GenieLogin',
-               headers=headers,
-               data=payload)
-        status_page = s.get(f'http://{modem_ip}/DocsisStatus.asp')
+        try:
+            r = requests.get(f'http://{modem_ip}/GenieLogin.asp', timeout=15)
+
+            soup = BeautifulSoup(r.content, features='html.parser')
+            data['loginUsername'] = username
+            data['loginPassword'] = password
+            data['login'] = '1'
+            token = soup.select_one('input[name="webToken"]')['value']
+            data['webToken'] = token
+            payload = urllib.parse.urlencode(data,
+                                             quote_via=urllib.parse.quote_plus)
+            s.post(f'http://{modem_ip}/goform/GenieLogin',
+                   headers=headers,
+                   data=payload,
+                   timeout=15)
+            status_page = s.get(f'http://{modem_ip}/DocsisStatus.asp')
+        except requests.exceptions.ConnectTimeout:
+            logging.error('Connection Timeout Error: Failed to connect to the modem, '
+                          'check total_failed_scrapes metric...')
+            total_failed_scrapes.labels(
+                http_response_code=500
+            ).inc()
+            raise Exception('Connection Timeout Error: Failed to connect to the modem!')
     if status_page.status_code == 200:
         total_scrapes.inc()
         return status_page.content
